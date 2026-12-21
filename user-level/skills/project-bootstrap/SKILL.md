@@ -1,6 +1,6 @@
 ---
 name: project-bootstrap
-description: Sets a folder up as an Agentic Project OS project. Runs git init if needed, creates .ai/ (PROJECT, STANDARDS, GLOSSARY, PROGRESS, runs), AGENTS.md and CLAUDE.md, and writes .claude/settings.json so every new Claude Code conversation there starts as the orchestrator and can wait for workers. Optionally installs the gate and pre-edit hooks. Use first in any new or existing project, before discovery, and again to add hooks after the user approves the gate commands.
+description: Sets a folder up as an Agentic Project OS project. Runs git init if needed, creates .ai/ (PROJECT, PLAN, STANDARDS, GLOSSARY, PROGRESS, runs, a live agent-flow page), AGENTS.md and CLAUDE.md, and writes .claude/settings.json so every new Claude Code conversation there starts as the orchestrator and can wait for workers. Optionally installs the gate and pre-edit hooks. Use first in any new or existing project, before discovery, and again to add hooks after the user approves the gate commands.
 ---
 
 # project-bootstrap
@@ -20,7 +20,7 @@ Works in VS Code and the terminal alike: it only writes files. It never overwrit
    python "${CLAUDE_SKILL_DIR}/scripts/bootstrap.py" --apply
    ```
    Add `--no-git` if the user does not want a repository.
-4. Tell the user: settings take effect in a **new conversation** in this folder. The current one keeps running as it is.
+4. Tell the user: settings take effect in a **new conversation** in this folder. The current one keeps running as it is. The live agent-flow page is `.ai/flow/index.html`: open it in a browser, it redraws every 2 seconds. Skip it with `--no-flow`.
 5. Hooks, later: once PROJECT.md or STANDARDS.md names the build, lint and test commands, and the user approves them and the protected paths, re-run with:
    ```
    python "${CLAUDE_SKILL_DIR}/scripts/bootstrap.py" --apply --gates "npm run lint" "npm test" --protect ".env" "secrets/" ".git/"

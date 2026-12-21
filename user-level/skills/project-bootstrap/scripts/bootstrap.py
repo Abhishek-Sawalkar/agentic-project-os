@@ -2,11 +2,11 @@
 """project-bootstrap: set a project up for the Orchestrator. Plan by default; --apply to write.
 
   python bootstrap.py [--dir DIR] [--apply] [--no-git]
-                      [--gates CMD ...] [--gate-agent NAME] [--protect PATTERN ...] [--templates DIR]
+                      [--gates CMD ...] [--gate-agent NAME] [--protect PATTERN ...] [--no-flow] [--templates DIR]
 
-Creates only what is missing and never overwrites: git repo, .ai/ (PROJECT, STANDARDS, GLOSSARY,
-PROGRESS, runs/), AGENTS.md, CLAUDE.md (@AGENTS.md), .claude/settings.json (agent + fork-mode env,
-merged into any existing file, plus read access to the installed templates). With --gates/--protect it also copies the hook scripts to
+Creates only what is missing and never overwrites: git repo, .ai/ (PROJECT, PLAN, STANDARDS, GLOSSARY,
+PROGRESS, runs/, flow/), AGENTS.md, CLAUDE.md (@AGENTS.md), .claude/settings.json (agent + fork-mode env,
+merged into any existing file, plus read access to the installed templates). Unless --no-flow it adds the flow-view hooks (.claude/hooks/flow.py -> .ai/flow/index.html). With --gates/--protect it also copies the hook scripts to
 .claude/hooks/ and merges SubagentStop / PreToolUse hooks. Stdlib only.
 """
 import argparse
@@ -45,6 +45,7 @@ def main():
     ap.add_argument("--no-git", action="store_true")
     ap.add_argument("--gates", nargs="*", default=[])
     ap.add_argument("--gate-agent", default="developer", help="agent that may not finish while a gate is red")
+    ap.add_argument("--no-flow", action="store_true", help="skip the live agent-flow view")
     ap.add_argument("--protect", nargs="*", default=[])
     ap.add_argument("--templates", default=str(Path.home() / ".claude" / "agent-os" / "templates"))
     a = ap.parse_args()
@@ -80,7 +81,7 @@ def main():
         do(f"create   {root}", lambda: root.mkdir(parents=True))
 
     # .ai files and AGENTS.md / CLAUDE.md
-    for n in ("PROJECT.md", "STANDARDS.md", "GLOSSARY.md", "PROGRESS.md"):
+    for n in ("PROJECT.md", "PLAN.md", "STANDARDS.md", "GLOSSARY.md", "PROGRESS.md"):
         copy_if_missing(tpl / n, root / ".ai" / n)
     runs = root / ".ai" / "runs" / ".gitkeep"
     if not runs.exists():
@@ -124,21 +125,29 @@ def main():
         if r not in allow:
             allow.append(r)
 
+    hdir = root / ".claude" / "hooks"
+    hooks = new.setdefault("hooks", {})
+
+    def add(event, matcher, script, args):
+        cmd = (f'python "$CLAUDE_PROJECT_DIR/.claude/hooks/{script}" ' + " ".join(json.dumps(x) for x in args)).rstrip()
+        groups = hooks.setdefault(event, [])
+        if any(h.get("command") == cmd for g in groups for h in g.get("hooks", [])):
+            return
+        g = {"hooks": [{"type": "command", "command": cmd, "timeout": 600 if script == "run-gates.py" else 10}]}
+        if matcher:
+            g["matcher"] = matcher
+        groups.append(g)
+
+    if not a.no_flow:
+        copy_if_missing(tpl / "hooks" / "flow.py", hdir / "flow.py")
+        for event, matcher in (("PreToolUse", "Agent|Task"), ("PostToolUse", "Agent|Task"), ("SubagentStart", None), ("SubagentStop", None)):
+            add(event, matcher, "flow.py", [])
+        ign = root / ".ai" / "flow" / ".gitignore"
+        if not ign.exists():
+            do("create   .ai/flow/ (live agent-flow view, not committed)", lambda: (ign.parent.mkdir(parents=True, exist_ok=True), ign.write_text("*\n", encoding="utf-8")))
     if a.gates or a.protect:
-        hdir = root / ".claude" / "hooks"
         for n in ("run-gates.py", "protect-paths.py"):
             copy_if_missing(tpl / "hooks" / n, hdir / n)
-        hooks = new.setdefault("hooks", {})
-
-        def add(event, matcher, script, args):
-            cmd = f'python "$CLAUDE_PROJECT_DIR/.claude/hooks/{script}" ' + " ".join(json.dumps(x) for x in args)
-            groups = hooks.setdefault(event, [])
-            if any(h.get("command") == cmd for g in groups for h in g.get("hooks", [])):
-                return
-            g = {"hooks": [{"type": "command", "command": cmd, **({"timeout": 600} if event == "SubagentStop" else {})}]}
-            if matcher:
-                g["matcher"] = matcher
-            groups.append(g)
         if a.gates:
             add("SubagentStop", a.gate_agent, "run-gates.py", a.gates)
             if any("run-gates.py" in h.get("command", "") for g in hooks.get("Stop", []) for h in g.get("hooks", [])):
@@ -146,6 +155,8 @@ def main():
         if a.protect:
             add("PreToolUse", "Edit|Write|NotebookEdit|Bash|PowerShell", "protect-paths.py", a.protect)
 
+    if not hooks:
+        new.pop("hooks")
     if new != cur:
         do(("update   " if sp.exists() else "create   ") + ".claude/settings.json",
            lambda: (sp.parent.mkdir(parents=True, exist_ok=True), sp.write_text(json.dumps(new, indent=2) + "\n", encoding="utf-8")))
@@ -158,6 +169,8 @@ def main():
     if a.apply:
         if new.get("agent") == AGENT:
             print("\nNew conversations in this folder now start as the Orchestrator.")
+        if not a.no_flow:
+            print(f"Live agent flow: open {root / '.ai' / 'flow' / 'index.html'} in a browser.")
         else:
             print(f"\nNot the default here: settings 'agent' is '{new.get('agent')}'. Use `claude --agent {AGENT}` or change it.")
     return 0

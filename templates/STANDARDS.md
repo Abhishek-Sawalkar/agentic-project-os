@@ -1,6 +1,6 @@
 # STANDARDS
 
-Rules for this project. Keep under 200 lines. Keep only what an agent cannot learn quickly from the code. Anything that must always hold goes into a hook or a test, and is listed here only as a pointer.
+Written by the Manager in phase `setup`, from the client's preferences in `PROJECT.md`, the approach in `PLAN.md` and the repo's existing conventions. Rules for this project. Keep under 200 lines. Keep only what an agent cannot learn quickly from the code. Anything that must always hold goes into a hook or a test, and is listed here only as a pointer.
 
 ## Commands
 - Build:

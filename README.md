@@ -1,6 +1,6 @@
 # Agentic Project OS toolkit
 
-An Orchestrator agent, four general skills and project templates, installed once and reused on any project. Design: `Agentic Project OS Master Plan v1.md`. This folder is the toolkit, not a project.
+An Orchestrator agent, six general skills and project templates, installed once and reused on any project. Design: `Agentic Project OS Master Plan v1.md`. This folder is the toolkit, not a project.
 
 **Mode:** nested. The Orchestrator (main session) starts only the Manager, and the Manager starts the workers. Needs Claude Code 2.1.219 or later. The Manager cannot talk to you, so it returns to the Orchestrator at each gate. Because it starts the workers it judges, it may not overrule the Verifier, and the Orchestrator re-runs the gates itself before reporting a pass.
 
@@ -9,8 +9,8 @@ An Orchestrator agent, four general skills and project templates, installed once
 | Path | Purpose |
 | --- | --- |
 | `user-level/agents/orchestrator.md` | The main-session agent |
-| `user-level/skills/` | `project-bootstrap` (with `scripts/bootstrap.py`), `discovery-interview`, `manager-builder`, `agent-lint` (with `scripts/lint.py`) |
-| `templates/` | Agent spec, PROJECT / STANDARDS / GLOSSARY / PROGRESS / AGENTS, `hooks/` examples |
+| `user-level/skills/` | `project-bootstrap` (with `scripts/bootstrap.py`), `discovery-interview`, `project-plan`, `plan-grill`, `manager-builder`, `agent-lint` (with `scripts/lint.py`) |
+| `templates/` | Agent spec, PROJECT / PLAN / STANDARDS / GLOSSARY / PROGRESS / AGENTS, `hooks/` (gates, protected paths, flow view) |
 | `scripts/install-user-level.{sh,ps1}` | Installer, dry run by default |
 | `evals/README.md` | Format for the toolkit's own test tasks (no tasks yet) |
 
@@ -40,6 +40,16 @@ Shell default is symlinks (toolkit edits go live; `--copy` to copy). PowerShell 
 
 Claude Code asks you to trust the folder the first time; accept it, or the project's permission rules are ignored. Writes into `.claude/` (the Manager and role files) always prompt once per session: that is a Claude Code safety rule that settings cannot switch off. A new agent file loads when a session starts, so after the Manager is written the Orchestrator may ask you to open a new conversation and will resume from `.ai/PROGRESS.md`.
 
+How a project runs, in order:
+
+1. **Interview.** The Orchestrator asks 2-4 questions at a time and writes `.ai/PROJECT.md`.
+2. **Plan.** `project-plan` writes `.ai/PLAN.md` in plain words: features, how someone uses it, milestones, approach, risks.
+3. **Grill.** `plan-grill` asks you scenario questions one at a time ("this input gives this result, is that right?"), fixes the plan wherever your answer shows a misunderstanding, and logs each fix. You never have to read the files. **Gate 1:** approve both.
+4. **Manager.** Built from the approved files (**Gate 2**). Its `setup` phase writes `STANDARDS.md`, `TASKS.md` and the roles it needs (**Gate 3**).
+5. **Tasks.** For each task: brief and failing checks (**Gate 4**), build and verify, then your acceptance (**Gate 5**).
+
+**Live view:** open `.ai/flow/index.html` in a browser. It redraws every 2 seconds and shows only the agent tree (who started whom), which agent is working now, and how many have run. It is not committed to git.
+
 From then on every prompt in that folder goes to the Orchestrator. Small tasks take the quick path; larger work goes through the gates. Check it is active: ask "which agent are you?" in a new conversation.
 
 Terminal alternative: `claude --agent orchestrator` in the folder (works even before bootstrap). The flag overrides the setting for that session.
@@ -66,6 +76,8 @@ Then follow "Start a project" above. To update later: `git pull`, then re-run th
 | --- | --- | --- |
 | icm-architect (folder layout skill) | https://github.com/RinDig/icm-architect (MIT) | Read `SKILL.md` and any scripts; pin a commit, not `main`. Plan departures: no per-folder markdown, many agents. Test on a throwaway folder first. Our templates already cover the layout, so it is optional. |
 | Codex plugin for Claude Code (`/codex:review`) | https://github.com/openai/codex-plugin-cc (Apache-2.0) | Install steps and exact command names in its README; what it sends to OpenAI; that Codex is installed and logged in; pin a release. Treat its findings as claims to check. Not verified by us. |
+| grill-me (Matt Pocock) | https://github.com/mattpocock/skills (MIT) | Not needed: `plan-grill` is our own version of the idea and also fixes the plan. |
+| Spec Kit, Superpowers | https://github.com/github/spec-kit, Superpowers plugin | Not needed: `project-plan` borrows Spec Kit's plan and consistency-check structure. Both run their own build pipelines, which would compete with the Manager. |
 | eval-agents (agent audit checks) | https://github.com/FlorianBruniaux/claude-code-ultimate-guide | Read it before copying any check into `agent-lint`. License CC-BY-SA-4.0 applies to copied text. |
 
 ## Verified on this machine (Claude Code 2.1.84 to 2.1.353)
@@ -74,5 +86,7 @@ Then follow "Start a project" above. To update later: `git pull`, then re-run th
 - 2.1.84: one subagent layer, no nesting. 2.1.330: three layers, matching the docs' default cap. This design uses two.
 - 2.1.351: the Manager starts workers itself in the foreground, and the gate hook holds a nested `developer` while red.
 - `Agent(manager)` on the Orchestrator also limits what the Manager can start, so it must be plain `Agent`; `agent-lint` rejects the list. "Starts only" is therefore a written rule, not a lock.
+- Hook data links each started agent to the agent that started it (`PreToolUse` on `Agent` carries the caller's `agent_id`), so the flow view draws the real tree at any depth.
+- Planning: `project-plan` and `plan-grill` ran live on 2.1.351; the first grilling question found a real mismatch and fixed both files. The Manager's `setup` phase wrote STANDARDS.md, TASKS.md and three linted roles.
 - Subagents have no `AskUserQuestion`. Unknown frontmatter such as `spec-version` is ignored without error.
 - Not verified: `skills:` preload when an agent runs as the main session (docs describe subagents only; the Orchestrator also has the `Skill` tool as fallback); the Codex plugin; the VS Code panel itself (only its bundled CLI was run).

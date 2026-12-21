@@ -13,6 +13,7 @@ You act as the client. A project-agnostic **Orchestrator** interviews you, build
 | ETH Zurich study (2026): LLM-generated context files slightly lowered task success and raised cost by over 20%. Developer-written files helped by about 4% on average. | Context files stay small, hold only facts an agent cannot find in the code, and you approve every one. We measure the glossary instead of assuming it helps. |
 | Controlled verification studies: a model approves its own errors more often; where no executable check exists, several AI judges fail together; one study found 71% of failing patches still passed the existing tests. | Verification rests on executable checks written by a different agent before the work starts, plus a second model family. More AI judges alone add nothing. |
 | MAST (UC Berkeley): 14 failure modes of multi-agent systems in three groups: system design, inter-agent misalignment, task verification. Many come from design, not from model limits. | Each named failure mode gets a guard (section 8). |
+| Developer workflow tools (Spec Kit; Superpowers; Matt Pocock's grill-me): a written plan before code, and an interview that tests the plan against what the person means. | `project-plan` and `plan-grill` borrow both ideas as our own short skills; the tools themselves are not installed, because each brings its own build pipeline. |
 | Ambig-SWE and later work: models struggle to tell clear requests from underspecified ones, targeted questions drive the gains, and writing a requirements document before coding beats coding from the raw request. | The interview asks only questions that change behavior, keeps an assumptions ledger, and ends in a requirements document you approve. |
 | GitHub Spec Kit: constitution, clarify (up to 5 questions saved into the spec), analyze (consistency check before implementation), checklist, converge. | A consistency audit runs at every gate (section 8). |
 | BMAD-METHOD is the closest existing system: PM, architect, developer and QA agents, story files as handoffs, a brownfield flow, a master orchestrator. | We reuse its handoff files and its scale-to-the-task idea. Its roster is fixed; ours is generated per project. |
@@ -35,10 +36,11 @@ YOU (client)
 ## 3. Lifecycle and gates
 
 1. **Install once.** The Orchestrator and its general skills live at user level, so every project gets them. Then, once per project, `/project-bootstrap` sets the folder up so new conversations there start as the Orchestrator.
-2. **Discovery.** Long interview in the main session. **Gate 1:** you approve the requirements document.
-3. **Build the Manager.** The Orchestrator writes it from the requirements. **Gate 2:** a consistency audit passes and you approve it.
-4. **Build the sub-agents.** The Manager creates the roles this project needs. **Gate 3:** every agent file passes the conformance check and you see the roster.
-5. **Task loop.** Rough request → improved brief with acceptance criteria → acceptance checks written, and failing (**Gate 4:** you approve both) → work → verification stack → report (**Gate 5:** you accept).
+2. **Discovery.** Long interview in the main session: requirements in `PROJECT.md`.
+3. **Plan and grill.** The Orchestrator writes `PLAN.md` (features, user flows, milestones, approach, risks), then grills you with plain-language scenario questions and fixes the plan wherever your answers show a misunderstanding. **Gate 1:** you approve both files.
+4. **Build the Manager.** The Orchestrator writes it from the requirements and the plan. **Gate 2:** a consistency audit passes and you approve it.
+5. **Set up the team.** The Manager writes the standards (`STANDARDS.md`), the task list (`TASKS.md`) and the roles this project needs. **Gate 3:** every agent file passes the conformance check and you see the roster, standards and tasks.
+6. **Task loop.** Rough request → improved brief with acceptance criteria → acceptance checks written, and failing (**Gate 4:** you approve both) → work → verification stack → report (**Gate 5:** you accept).
 
 **Quick path:** small, low-risk tasks skip planning and extra roles. One worker plus deterministic checks, no multi-agent run.
 
@@ -170,10 +172,13 @@ project/
 ├─ AGENTS.md            short entry point; CLAUDE.md imports it
 ├─ .ai/
 │  ├─ PROJECT.md        requirements, you, goals, satisfaction criteria, assumptions ledger
+│  ├─ PLAN.md           features, flows, milestones, approach, risks, grill log
+│  ├─ TASKS.md          the Manager's task list, in milestone order
 │  ├─ STANDARDS.md      coding, testing, git, security rules
 │  ├─ GLOSSARY.md       the ONE map of where code lives
 │  ├─ PROGRESS.md       done, in progress, remaining, decisions, lessons
-│  └─ runs/             one file per task: brief, checks, plan, worker logs, verdicts
+│  ├─ runs/             one file per task: brief, checks, plan, worker logs, verdicts
+│  └─ flow/             live agent-flow page (not committed)
 └─ .claude/
    ├─ agents/           manager.md, then the sub-agents the Manager creates
    ├─ hooks/            gate and protected-path scripts (optional)
@@ -184,7 +189,9 @@ project/
 
 **Caution from the research:** one summary of the ETH study says context files did not noticeably help agents reach the right files faster. Everything in `.ai/` therefore earns its place: keep only what an agent cannot discover quickly from the code (non-obvious entry points, symptom index, hard rules), keep each file well under 200 lines (Anthropic’s guidance for CLAUDE.md), and test the glossary by running the same tasks with and without it.
 
-## 10. Talking to any layer
+## 10. Talking to any layer, and watching it
+
+A live page, `.ai/flow/index.html`, shows the agent tree as it runs: who started whom, who is working now, how many agents have run. Hooks record each start and finish; nothing else is shown.
 
 By default you talk to the Orchestrator. To inspect another layer, ask it by name. Every agent writes its decisions and checks to the run file, so answers come from that record without interrupting a running task.
 

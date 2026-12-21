@@ -1,6 +1,6 @@
 ---
 name: discovery-interview
-description: Runs a structured requirements interview with the user and ends in an approved PROJECT.md with an assumptions ledger. Use at the start of any new project, when taking over an existing one, or when a task request is too vague to write executable acceptance checks. Must run in the main session, because subagents cannot ask the user questions.
+description: Runs a structured requirements interview with the user and ends in a PROJECT.md with an assumptions ledger, handed to project-plan and plan-grill before approval. Use at the start of any new project, when taking over an existing one, or when a task request is too vague to write executable acceptance checks. Must run in the main session, because subagents cannot ask the user questions.
 ---
 
 # discovery-interview
@@ -27,7 +27,7 @@ Existing project: read the repo, README, config and recent git history first. Dr
 3. Inputs and outputs
 4. Scope in and out
 5. Stack and tools
-6. Coding and testing standards
+6. Coding and testing preferences (house rules, existing conventions; the Manager writes STANDARDS.md from them)
 7. **Satisfaction criteria** (what makes you say "good")
 8. Constraints (time, budget, compliance, data)
 9. Autonomy (what agents may do alone: commit, install, delete, spend)
@@ -39,5 +39,5 @@ Discovery is finished only when you can write an **executable acceptance check**
 ## Finish
 
 1. Write `.ai/PROJECT.md` from the template, including the ledger and one acceptance-check line per criterion.
-2. Present the ledger and the criteria. **Gate 1:** the user approves, or edits, before anything else is built.
-3. Do not start the Manager until Gate 1 is passed.
+2. Use skill `project-plan`, then skill `plan-grill`. Do not ask for approval before grilling: the client may never read the files.
+3. **Gate 1:** the client approves PROJECT.md and PLAN.md together, after grilling. Do not build the Manager before that.

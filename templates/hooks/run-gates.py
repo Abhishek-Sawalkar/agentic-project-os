@@ -15,9 +15,10 @@ import subprocess
 import sys
 
 try:
-    cwd = json.load(sys.stdin).get("cwd")
+    hook = json.load(sys.stdin)
+    cwd = hook.get("cwd")
 except Exception:
-    cwd = None
+    hook, cwd = None, None
 if not (cwd and os.path.isdir(cwd)):
     cwd = None
 
@@ -29,6 +30,10 @@ for cmd in sys.argv[1:]:
         failed.append(f"GATE FAILED: {cmd} (exit {r.returncode})\n{tail}")
 
 if failed:
+    flow = os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", "."), ".ai", "flow", "events.jsonl")
+    if os.path.exists(flow) and isinstance(hook, dict) and hook.get("agent_id"):  # shows 'sent back' in the flow view
+        with open(flow, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"hook_event_name": "GateRed", "session_id": hook.get("session_id"), "agent_id": hook["agent_id"]}) + "\n")
     print("\n\n".join(failed) + "\n\nFix the failures before finishing. Do not mark the task done.", file=sys.stderr)
     sys.exit(2)
 sys.exit(0)

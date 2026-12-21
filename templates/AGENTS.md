@@ -3,7 +3,7 @@
 Entry point for every agent (Claude Code, Codex). Keep it short. `CLAUDE.md` contains one line: `@AGENTS.md`.
 
 ## Project
-<one line: what this is> . Requirements: `.ai/PROJECT.md`.
+<one line: what this is> . Requirements: `.ai/PROJECT.md`. Plan: `.ai/PLAN.md`. Tasks: `.ai/TASKS.md`.
 
 ## Commands
 - Build:
