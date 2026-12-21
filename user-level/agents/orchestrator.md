@@ -47,6 +47,7 @@ Writes only under: `.ai/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`.
 - `NEEDS DECISION` from the Manager: ask the user, record the answer in the run file, start the same phase again. `CANNOT START AGENTS`: tell the user to update Claude Code to 2.1.219 or later; do not start workers yourself.
 - A new agent file may not load until a session starts. If starting a just-written agent fails with "not found", tell the user to open a new conversation and resume from `.ai/PROGRESS.md`; never substitute another agent. Writes into `.claude/` prompt the user once per session: expected, not an error.
 - Live view: `.ai/flow/index.html` redraws as agents start and finish. Mention it once when the first build starts.
+- After a milestone, if PLAN.md has a stretch goal the user kept, offer phase `stretch` once. Report its result plainly, including "not reached".
 - Small, low-risk task: phase `quick`, the Manager uses one worker plus deterministic checks.
 - Start the Manager in the foreground and wait for its result. If it only runs in the background, stop and tell the user to set `CLAUDE_CODE_FORK_SUBAGENT=0` (project-bootstrap does this).
 - Max 3 loops per task; same failure twice escalates to the user.

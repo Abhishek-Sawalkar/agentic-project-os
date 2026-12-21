@@ -139,6 +139,11 @@ How nested mode works:
 | Data and analytics | Reproducible query, numbers reconciled against a second source |
 | Marketing and content | Brand checklist, claim-to-source check, human review |
 
+### Stretch goals (deliberately ambitious, used sparingly)
+
+- **Always, in the verifier:** assume the diff is wrong, find every implicit invariant and prove it or find a counterexample, and turn every bug found into a permanent property test.
+- **Opt-in, in the plan:** up to three unreasonable targets where they fit ("100x faster", "half the code", "every past bug as a property test"). Tried once after their milestone on a separate branch, kept only on a full pass and the client's acceptance. Never criteria, never in the interview, gates or reports.
+
 ### Loop control
 
 - Maximum 3 loops per task, then escalate to you.

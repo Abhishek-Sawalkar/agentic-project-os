@@ -48,6 +48,8 @@ How a project runs, in order:
 4. **Manager.** Built from the approved files (**Gate 2**). Its `setup` phase writes `STANDARDS.md`, `TASKS.md` and the roles it needs (**Gate 3**).
 5. **Tasks.** For each task: brief and failing checks (**Gate 4**), build and verify, then your acceptance (**Gate 5**).
 
+**Stretch goals (deliberately ambitious, used sparingly):** where a project gains from it, the plan lists up to three, such as "make it 100x faster" or "delete half the code without breaking anything". Each is tried once after its milestone, on its own branch, and kept only if every check still passes and you accept it. They never become requirements. The verifier always works this way: it assumes the code is wrong, hunts implicit invariants with property-style tests, and turns every bug it finds into a permanent test.
+
 **Live view:** open `.ai/flow/index.html` in a browser. It redraws every 2 seconds and shows only the agent tree (who started whom), which agent is working now, and how many have run. It is not committed to git.
 
 From then on every prompt in that folder goes to the Orchestrator. Small tasks take the quick path; larger work goes through the gates. Check it is active: ask "which agent are you?" in a new conversation.

@@ -17,6 +17,12 @@ Template: `~/.claude/agent-os/templates/PLAN.md`. Input: `.ai/PROJECT.md` (draft
    - **Milestones:** ordered, each usable on its own. The first one is the smallest thing worth showing.
    - **Approach:** main parts and how they connect. No file lists, no code, no task breakdown: that is the Manager's job.
    - **Risks and unknowns:** what could go wrong or is not known yet, and the response. An unknown that changes the build is a question for `plan-grill`, not an assumption.
-4. **Consistency check** (from Spec Kit's analyze step): every criterion covered by a feature; nothing out of scope; list the unconfirmed assumptions the plan depends on. Fix what you can; list the rest.
-5. Plain words throughout, as if the client will read it aloud. No jargon the client did not use.
-6. Set Status to `draft` and hand over to skill `plan-grill`. Do not ask for approval yet: approval comes after grilling (Gate 1).
+4. **Stretch goals:** pick 0-3 deliberately unreasonable targets, only where they fit, and never as criteria:
+   - speed matters (hot paths, trading, data jobs): "make it 100x faster";
+   - an existing codebase that grew: "delete half the code without breaking anything";
+   - an existing repo with bug-fix history: "turn every bug we ever fixed into a property test";
+   - correctness is money or safety: "find every implicit invariant; prove it or find a counterexample".
+   None for a small or throwaway project. Never put one in PROJECT.md or in a task's acceptance criteria.
+5. **Consistency check** (from Spec Kit's analyze step): every criterion covered by a feature; nothing out of scope; list the unconfirmed assumptions the plan depends on. Fix what you can; list the rest.
+6. Plain words throughout, as if the client will read it aloud. No jargon the client did not use.
+7. Set Status to `draft` and hand over to skill `plan-grill`. Do not ask for approval yet: approval comes after grilling (Gate 1).

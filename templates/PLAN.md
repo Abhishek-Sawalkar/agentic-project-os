@@ -25,6 +25,13 @@ Each one works on its own and can be shown to the client.
 ## Approach
 High level only: the main parts, how they connect, where data lives, the stack from `PROJECT.md`. The Manager turns this into `STANDARDS.md` and `TASKS.md`.
 
+## Stretch goals (optional, never criteria)
+At most 3 deliberately unreasonable targets, only where the project gains from them. Each is tried once, after its milestone, on its own branch, and kept only if every check and the verifier still pass. Failing one is a fine result. Delete this section if none fit.
+
+| # | Stretch goal | Why it is worth trying here | How we would know |
+| - | ------------ | --------------------------- | ----------------- |
+| S1 |             |                             |                   |
+
 ## Risks and unknowns
 | Risk or unknown | What we do about it |
 | --------------- | ------------------- |
