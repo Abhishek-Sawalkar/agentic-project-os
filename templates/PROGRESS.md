@@ -13,7 +13,7 @@ See `.ai/TASKS.md` (written by the Manager).
 - <task-id> (<date>): one line, verdict
 
 ## Decisions
-- <date>: decision, reason, who decided
+- <date>: decision, reason, who decided (the client, or `(auto)` when the Orchestrator took a minor one)
 
 ## Lessons
 - <date>: what failed or surprised, and the rule that follows

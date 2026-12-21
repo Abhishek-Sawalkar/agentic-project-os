@@ -39,8 +39,8 @@ YOU (client)
 2. **Discovery.** Long interview in the main session: requirements in `PROJECT.md`.
 3. **Plan and grill.** The Orchestrator writes `PLAN.md` (features, user flows, milestones, approach, risks), then grills you with plain-language scenario questions and fixes the plan wherever your answers show a misunderstanding. **Gate 1:** you approve both files.
 4. **Build the Manager.** The Orchestrator writes it from the requirements and the plan. **Gate 2:** a consistency audit passes and you approve it.
-5. **Set up the team.** The Manager writes the standards (`STANDARDS.md`), the task list (`TASKS.md`) and the roles this project needs. **Gate 3:** every agent file passes the conformance check and you see the roster, standards and tasks.
-6. **Task loop.** Rough request → improved brief with acceptance criteria → acceptance checks written, and failing (**Gate 4:** you approve both) → work → verification stack → report (**Gate 5:** you accept).
+5. **Set up the team.** The Manager writes the standards (`STANDARDS.md`), the task list (`TASKS.md`) and the roles this project needs. **Gate 3:** every agent file passes the conformance check and you see the roster, standards and tasks. This is the last routine approval.
+6. **Autonomous run.** For every task in order, with no approval: brief with acceptance criteria → failing acceptance checks written and confirmed red → work → verification stack → the Orchestrator's own re-check → clean up worktrees → next task. It stops only for a **major** matter: a change `PLAN.md` does not cover, a criterion still unmet after 3 loops, something only the client can do or allow (live API, money, credentials, installs, push, deleting data), or anything beyond the autonomy level. A blocked task is parked and the independent tasks continue; the questions are asked together when nothing else can move. Minor decisions are taken by the Orchestrator, logged `(auto)` and reported at the end. One final report closes the run. (A real run on 2026-12-21 asked for approval at Gates 4 and 5 for each task: about 7.5 of 11.7 hours were waiting, so these gates were removed.)
 
 **Quick path:** small, low-risk tasks skip planning and extra roles. One worker plus deterministic checks, no multi-agent run.
 
@@ -123,7 +123,7 @@ How nested mode works:
 
 **Principle:** the signal comes from the environment (tests, builds, data, sources), not from an AI’s opinion. Layers, in order:
 
-1. **Acceptance checks first.** A test-author agent, different from the worker, turns the acceptance criteria into executable checks before any work starts. You see them at Gate 4.
+1. **Acceptance checks first.** A test-author agent, different from the worker, turns the acceptance criteria into executable checks before any work starts. They are written and confirmed failing without a pause, and the verifier and reviewer check their quality.
 2. **Deterministic gates.** Build, lint, type check, the full test suite. A hook stops the developer from finishing while any of these is red.
 3. **Independent verifier.** Fresh context. It receives the criteria and the diff, not the worker’s claims. It writes extra edge and differential tests, checks each criterion with evidence, and returns a structured verdict: pass or fail, evidence per criterion, specific issues.
 4. **Second model family.** Because you have both Claude Code and Codex, a different model reviews risky changes. An official-style Codex plugin for Claude Code exposes `/codex:review` and `/codex:adversarial-review`; we verify the exact install before relying on it (not wired yet). Treat its findings as claims to check, not orders.
@@ -146,9 +146,10 @@ How nested mode works:
 
 ### Loop control
 
-- Maximum 3 loops per task, then escalate to you.
-- Same failure twice in a row counts as no progress and escalates early.
-- Writers work in a git worktree or branch with checkpoint commits, so a failed loop never pollutes your code.
+- Maximum 3 loops per task, then it is a major matter and goes to you (the task is parked, independent work continues).
+- Reviewer minors go to `.ai/BACKLOG.md` and never start a loop or widen a task.
+- One worker edits at a time, with checkpoint commits. A git worktree only for workers running in parallel; it is merged and removed afterwards without asking. (The first real run left 5 worktrees, a cleanup approval and a blocked developer.)
+- Test rules: fail-closed cases first for any check that detects a state; outside-system behaviour from recorded real answers; tests named per feature; probe-first task order when an outside fact is unknown.
 - Calibrate any AI judge against your own judgment, and read sample transcripts regularly.
 
 ## 8. Failure guards and enforcement
@@ -166,7 +167,7 @@ Guards mapped to named failure modes from the MAST study:
 | No or incomplete verification | Acceptance checks exist before work starts; hook stops the developer while they are red |
 | Incorrect verification | Independent verifier, second model family, human calibration |
 
-**Enforcement.** Context files are advice. Anything that must always happen goes into a hook or a test: a subagent-stop hook that runs the gates when the developer tries to finish, and a pre-edit hook that blocks protected paths for edits and shell commands. The gates are not on the main `Stop` hook, because the Orchestrator must be able to pause at Gate 4 with red checks. A hook that validates the log format is not built. Project-level agents can carry hooks; agents shipped through a plugin cannot, so these agents stay project-level.
+**Enforcement.** Context files are advice. Anything that must always happen goes into a hook or a test: a subagent-stop hook that runs the gates when the developer tries to finish, and a pre-edit hook that blocks protected paths for edits and shell commands. The gates are not on the main `Stop` hook, because that would block the Orchestrator while checks are red. The gate hook uses the project's `.venv` Python once it exists, tells RED (code fails) from CANNOT RUN (tool missing, never blocks the developer), and has a `--check` dry run. The pre-edit hook matches whole path components, so a commit message that mentions `.env` is no longer blocked. A hook that validates the log format is not built. Project-level agents can carry hooks; agents shipped through a plugin cannot, so these agents stay project-level.
 
 ## 9. Folder structure and the glossary
 
@@ -261,7 +262,7 @@ Anthropic’s eval guidance: combine code-based, model-based and human graders, 
 | 5 | Test-author, verifier and developer roles; hooks | Done; the Manager writes the roles per project |
 | 6 | Codex second-model review | Not done |
 | 7 | Evaluation task set | Format only, no tasks |
-| 8 | Test on one new and one existing project; refine | Partly: one small new project. The verifier caught a real bug that all 7 approved checks missed, and the second loop fixed it. No existing project yet |
+| 8 | Test on one new and one existing project; refine | Partly: one small new project. The verifier caught a real bug that all 7 approved checks missed, and the second loop fixed it. No existing project yet. **Real project, 2026-12-21 (Nifty paper trading, new project):** nested mode, gates, verifier and reviewer all worked on a real build, and found two false-OK bugs a green suite missed. It was slow: 2 of 15 tasks in 11.7 hours, 94 minutes of it agent work and the rest waiting (restarts, a gate hook running the wrong Python, a protected settings file only the user could edit, approvals at every task, a worktree cleanup approval). Changes made from it: autonomous run after Gate 3, venv-aware gate hook, path-aware protect hook, no default worktrees, backlog for minors, probe-first task order, fail-closed test rules, version stamp and `--upgrade`. Not yet re-run on a real project. |
 
 ## 17. Decisions for you
 

@@ -16,7 +16,7 @@ Template: `~/.claude/agent-os/templates/PLAN.md`. Input: `.ai/PROJECT.md` (draft
    - **Flows:** from the user's side, including what happens when something goes wrong. Flows are where misunderstandings show up, so make them concrete.
    - **Milestones:** ordered, each usable on its own. The first one is the smallest thing worth showing.
    - **Approach:** main parts and how they connect. No file lists, no code, no task breakdown: that is the Manager's job.
-   - **Risks and unknowns:** what could go wrong or is not known yet, and the response. An unknown that changes the build is a question for `plan-grill`, not an assumption.
+   - **Risks and unknowns:** what could go wrong or is not known yet, and the response. An unknown that changes the build is a question for `plan-grill`, not an assumption. For every outside system the build depends on (an API, a data feed, a service), name what we do not know about it (is it available on this account, what does it really answer) and make the first milestone's first task a small probe of exactly that, run by the client if only they can. Nothing is hardened before the probe answers.
 4. **Stretch goals:** pick 0-3 deliberately unreasonable targets, only where they fit, and never as criteria:
    - speed matters (hot paths, trading, data jobs): "make it 100x faster";
    - an existing codebase that grew: "delete half the code without breaking anything";

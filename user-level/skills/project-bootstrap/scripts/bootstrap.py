@@ -2,11 +2,14 @@
 """project-bootstrap: set a project up for the Orchestrator. Plan by default; --apply to write.
 
   python bootstrap.py [--dir DIR] [--apply] [--no-git]
-                      [--gates CMD ...] [--gate-agent NAME] [--protect PATTERN ...] [--no-flow] [--templates DIR]
+                      [--gates CMD ...] [--gate-agent NAME] [--protect PATTERN ...] [--no-flow] [--upgrade] [--templates DIR]
 
-Creates only what is missing and never overwrites: git repo, .ai/ (PROJECT, PLAN, STANDARDS, GLOSSARY,
-PROGRESS, runs/, flow/), AGENTS.md, CLAUDE.md (@AGENTS.md), .claude/settings.json (agent + fork-mode env,
-merged into any existing file, plus read access to the installed templates). Unless --no-flow it adds the flow-view hooks (.claude/hooks/flow.py -> .ai/flow/index.html). With --gates/--protect it also copies the hook scripts to
+Creates only what is missing and never overwrites: git repo, .ai/ (PROJECT, PLAN, STANDARDS, BACKLOG, GLOSSARY,
+PROGRESS, runs/, flow/, .toolkit-version), .claude/agents/ (exists before the session starts, so the first agent file
+loads without a restart), AGENTS.md, CLAUDE.md (@AGENTS.md), .claude/settings.json (agent + fork-mode env,
+merged into any existing file, plus read access to the installed templates and standing permission to remove the
+worktrees and branches agents create). --upgrade also refreshes the hook scripts already in .claude/hooks/ from the
+templates (old copy kept as .bak) and re-stamps the toolkit version, for a project made with an older toolkit. Unless --no-flow it adds the flow-view hooks (.claude/hooks/flow.py -> .ai/flow/index.html). With --gates/--protect it also copies the hook scripts to
 .claude/hooks/ and merges SubagentStop / PreToolUse hooks. Stdlib only.
 """
 import argparse
@@ -18,7 +21,9 @@ import sys
 from pathlib import Path
 
 AGENT = "orchestrator"
-ALLOW = ["Read(~/.claude/agent-os/**)"]  # skills read the installed templates from outside the project
+ALLOW = ["Read(~/.claude/agent-os/**)",  # skills read the installed templates from outside the project
+         "Bash(git worktree remove:*)", "Bash(git worktree prune:*)",  # standing permission: agents clean up their own worktrees
+         "Bash(git branch -D worktree-agent-*)", "Bash(git branch -d worktree-agent-*)"]
 ENV = {"CLAUDE_CODE_FORK_SUBAGENT": "0"}  # lets the Orchestrator wait for the Manager, and the Manager for workers (v2.1.302+ default is background)
 MIN_VERSION = (2, 1, 219)  # nested agents: the Manager starts the workers
 
@@ -46,6 +51,7 @@ def main():
     ap.add_argument("--gates", nargs="*", default=[])
     ap.add_argument("--gate-agent", default="developer", help="agent that may not finish while a gate is red")
     ap.add_argument("--no-flow", action="store_true", help="skip the live agent-flow view")
+    ap.add_argument("--upgrade", action="store_true", help="refresh hook scripts and the version stamp of an older project")
     ap.add_argument("--protect", nargs="*", default=[])
     ap.add_argument("--templates", default=str(Path.home() / ".claude" / "agent-os" / "templates"))
     a = ap.parse_args()
@@ -62,7 +68,10 @@ def main():
             fn()
 
     def copy_if_missing(src, dst):
-        if dst.exists():
+        if dst.exists() and a.upgrade and dst.parent.name == "hooks" and dst.read_bytes() != src.read_bytes():
+            do(f"upgrade  {dst.relative_to(root)} (old copy kept as {dst.name}.bak)",
+               lambda: (shutil.copyfile(dst, dst.with_name(dst.name + ".bak")), shutil.copyfile(src, dst)))
+        elif dst.exists():
             log.append(f"keep     {dst.relative_to(root)} (exists)")
         else:
             do(f"create   {dst.relative_to(root)}", lambda: (dst.parent.mkdir(parents=True, exist_ok=True), shutil.copyfile(src, dst)))
@@ -81,11 +90,23 @@ def main():
         do(f"create   {root}", lambda: root.mkdir(parents=True))
 
     # .ai files and AGENTS.md / CLAUDE.md
-    for n in ("PROJECT.md", "PLAN.md", "STANDARDS.md", "GLOSSARY.md", "PROGRESS.md"):
+    for n in ("PROJECT.md", "PLAN.md", "STANDARDS.md", "BACKLOG.md", "GLOSSARY.md", "PROGRESS.md"):
         copy_if_missing(tpl / n, root / ".ai" / n)
     runs = root / ".ai" / "runs" / ".gitkeep"
     if not runs.exists():
         do("create   .ai/runs/", lambda: (runs.parent.mkdir(parents=True, exist_ok=True), runs.touch()))
+    agents = root / ".claude" / "agents" / ".gitkeep"
+    if not agents.parent.exists():
+        do("create   .claude/agents/ (must exist before the session starts, or the first agent file needs a restart to load)",
+           lambda: (agents.parent.mkdir(parents=True, exist_ok=True), agents.touch()))
+    ver_src, ver_dst = tpl / "VERSION", root / ".ai" / ".toolkit-version"
+    ver = ver_src.read_text(encoding="utf-8").strip() if ver_src.exists() else "0"
+    old = ver_dst.read_text(encoding="utf-8").strip() if ver_dst.exists() else None
+    if old is None or (a.upgrade and old != ver):
+        do(f"{'create' if old is None else 'update'}   .ai/.toolkit-version ({old or 'none'} -> {ver})",
+           lambda: (ver_dst.parent.mkdir(parents=True, exist_ok=True), ver_dst.write_text(ver + "\n", encoding="utf-8")))
+    elif old != ver:
+        log.append(f"NOTE     project was made with toolkit version {old}, installed is {ver}: run with --upgrade, then have the Orchestrator revise the Manager (manager-builder)")
     copy_if_missing(tpl / "AGENTS.md", root / "AGENTS.md")
     claude_md = root / "CLAUDE.md"
     if not claude_md.exists():
@@ -145,13 +166,17 @@ def main():
         ign = root / ".ai" / "flow" / ".gitignore"
         if not ign.exists():
             do("create   .ai/flow/ (live agent-flow view, not committed)", lambda: (ign.parent.mkdir(parents=True, exist_ok=True), ign.write_text("*\n", encoding="utf-8")))
+    if a.upgrade:  # hook scripts this project already has
+        for n in ("run-gates.py", "protect-paths.py", "flow.py"):
+            if (hdir / n).exists():
+                copy_if_missing(tpl / "hooks" / n, hdir / n)
     if a.gates or a.protect:
         for n in ("run-gates.py", "protect-paths.py"):
             copy_if_missing(tpl / "hooks" / n, hdir / n)
         if a.gates:
             add("SubagentStop", a.gate_agent, "run-gates.py", a.gates)
             if any("run-gates.py" in h.get("command", "") for g in hooks.get("Stop", []) for h in g.get("hooks", [])):
-                notes.append("NOTE     run-gates.py is also on the Stop hook: remove it there, it blocks the Orchestrator at Gate 4")
+                notes.append("NOTE     run-gates.py is also on the Stop hook: remove it there, it blocks the Orchestrator while checks are red")
         if a.protect:
             add("PreToolUse", "Edit|Write|NotebookEdit|Bash|PowerShell", "protect-paths.py", a.protect)
 

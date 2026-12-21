@@ -52,6 +52,6 @@ Frontmatter notes
 - name: lowercase-hyphens, max 64, unique across user and project agents.
 - tools: least privilege. Only `orchestrator` may hold AskUserQuestion (subagents lose it anyway).
   Only `orchestrator` and `manager` may hold Agent. Workers never start agents.
-- model, maxTurns required. isolation: worktree for any agent that edits project code.
+- model, maxTurns required. An agent that edits needs a `Writes only under:` line (the default: one worker at a time, source folders only) or `isolation: worktree` (only for workers that run in parallel).
 - spec-version is our field; Claude Code ignores it (verified on 2.1.84 and 2.1.330).
 -->

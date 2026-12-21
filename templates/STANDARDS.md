@@ -13,9 +13,11 @@ Written by the Manager in phase `setup`, from the client's preferences in `PROJE
 ## Testing
 - Acceptance checks are written before the work and by a different agent than the worker.
 - A task is done only when the full suite is green.
+- Test files are named after the feature, not the task or loop; extend the existing file. Fail-closed cases (error body behind a 200, empty body, unexpected message) come first for any check that detects a state.
+- Lint and tests skip `.claude/`; never narrow the lint rules to hide findings.
 
 ## Git
-- Workers use a worktree or branch with checkpoint commits. Commit/push rule: see Autonomy in `PROJECT.md`.
+- One worker edits the project at a time, with checkpoint commits. A worktree only for workers running in parallel; the Manager merges it, then removes the worktree and its branch without asking (pre-approved by the client). Commit/push rule: see Autonomy in `PROJECT.md`.
 
 ## Security
 - Never read or write: (secrets, .env, credentials paths). Enforced by the pre-edit hook.

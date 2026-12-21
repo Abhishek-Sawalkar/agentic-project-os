@@ -38,7 +38,7 @@ Shell default is symlinks (toolkit edits go live; `--copy` to copy). PowerShell 
 2. Type: `/project-bootstrap` (or "set this folder up with the project-bootstrap skill"). It shows a plan, you say yes, and it runs `git init` if needed, creates `.ai/`, `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`.
 3. Start another **new conversation** in the same folder. It now starts as the Orchestrator because settings contain `"agent": "orchestrator"`. Describe what you want to build, or say "take over this project".
 
-Claude Code asks you to trust the folder the first time; accept it, or the project's permission rules are ignored. Writes into `.claude/` (the Manager and role files) always prompt once per session: that is a Claude Code safety rule that settings cannot switch off. A new agent file loads when a session starts, so after the Manager is written the Orchestrator may ask you to open a new conversation and will resume from `.ai/PROGRESS.md`.
+Claude Code asks you to trust the folder the first time; accept it, or the project's permission rules are ignored. Writes into `.claude/` (the Manager and role files) always prompt once per session: that is a Claude Code safety rule that settings cannot switch off. A new agent file loads at your next message in the same conversation (bootstrap creates `.claude/agents/` up front so the very first one does too). If the Orchestrator ever says an agent is "not found", just send "continue".
 
 How a project runs, in order:
 
@@ -46,7 +46,9 @@ How a project runs, in order:
 2. **Plan.** `project-plan` writes `.ai/PLAN.md` in plain words: features, how someone uses it, milestones, approach, risks.
 3. **Grill.** `plan-grill` asks you scenario questions one at a time ("this input gives this result, is that right?"), fixes the plan wherever your answer shows a misunderstanding, and logs each fix. You never have to read the files. **Gate 1:** approve both.
 4. **Manager.** Built from the approved files (**Gate 2**). Its `setup` phase writes `STANDARDS.md`, `TASKS.md` and the roles it needs (**Gate 3**).
-5. **Tasks.** For each task: brief and failing checks (**Gate 4**), build and verify, then your acceptance (**Gate 5**).
+5. **Tasks, on their own.** After Gate 3 the Orchestrator works through every task alone: brief, failing checks, build, verify, its own re-check, next task. You are asked nothing routine. It stops only for a **major** matter: a change the plan does not cover, a requirement still unmet after 3 loops, or something only you can do or allow (live API or real money, credentials, installs, pushing, deleting data). Even then it parks that task and carries on with the rest, and asks once, with all questions together, when nothing else can move. Small decisions it takes itself, marks `(auto)` and lists in the final report; reviewer nitpicks go to `.ai/BACKLOG.md`. The run ends with one report. Agent worktrees and branches are removed after merging, without asking.
+
+**Older project?** Run `python ~/.claude/skills/project-bootstrap/scripts/bootstrap.py --apply --upgrade` in it yourself (agents may not touch the hook scripts), then let the Orchestrator revise the Manager. A project records the toolkit version it was made with in `.ai/.toolkit-version`, and the Orchestrator tells you when it differs.
 
 **Stretch goals (deliberately ambitious, used sparingly):** where a project gains from it, the plan lists up to three, such as "make it 100x faster" or "delete half the code without breaking anything". Each is tried once after its milestone, on its own branch, and kept only if every check still passes and you accept it. They never become requirements. The verifier always works this way: it assumes the code is wrong, hunts implicit invariants with property-style tests, and turns every bug it finds into a permanent test.
 

@@ -16,6 +16,8 @@ Read `.ai/PROJECT.md` and `.ai/PLAN.md`. List what to check, most costly misunde
 - **One question at a time.** Use AskUserQuestion with 2-4 concrete options and a recommended one; plain text if it is unavailable.
 - **Scenarios, not sections.** "You upload a file with a missing date. The plan skips that row and warns you. Is that right?" Never "Do you approve section 3?". No file names, no jargon the client did not use.
 - **Follow the branches.** When an answer opens a new question, ask it next.
+- For each check that reports a state ("is it available", "did it work"), ask what a wrong answer that looks like success would be, for example "the service replies OK but the message inside is an error: should that count as available?". These become fail-closed tests.
+- Ask whether the client can run the first probe of an outside system themselves, and when.
 - If the plan has stretch goals, ask once whether each is worth a try; drop the ones the client does not want.
 - Now and then ask the client to say in their own words what gets built first. A wrong summary is a finding.
 
