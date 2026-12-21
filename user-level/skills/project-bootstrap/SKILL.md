@@ -1,0 +1,36 @@
+---
+name: project-bootstrap
+description: Sets a folder up as an Agentic Project OS project. Runs git init if needed, creates .ai/ (PROJECT, STANDARDS, GLOSSARY, PROGRESS, runs), AGENTS.md and CLAUDE.md, and writes .claude/settings.json so every new Claude Code conversation there starts as the orchestrator and can wait for workers. Optionally installs the gate and pre-edit hooks. Use first in any new or existing project, before discovery, and again to add hooks after the user approves the gate commands.
+---
+
+# project-bootstrap
+
+Works in VS Code and the terminal alike: it only writes files. It never overwrites an existing file.
+
+## Steps
+
+1. Run the plan and read it to the user. Nothing is written yet:
+   ```
+   python "${CLAUDE_SKILL_DIR}/scripts/bootstrap.py"
+   ```
+   It lists what it would create, keep or merge. It runs `git init` only if the folder is not already inside a repository.
+2. Ask the user to approve. Existing project: say it keeps every file that exists and changes nothing in their code.
+3. Apply:
+   ```
+   python "${CLAUDE_SKILL_DIR}/scripts/bootstrap.py" --apply
+   ```
+   Add `--no-git` if the user does not want a repository.
+4. Tell the user: settings take effect in a **new conversation** in this folder. The current one keeps running as it is.
+5. Hooks, later: once PROJECT.md or STANDARDS.md names the build, lint and test commands, and the user approves them and the protected paths, re-run with:
+   ```
+   python "${CLAUDE_SKILL_DIR}/scripts/bootstrap.py" --apply --gates "npm run lint" "npm test" --protect ".env" "secrets/" ".git/"
+   ```
+   Protected patterns are plain substrings of the file path or, for Bash and PowerShell, of the command text, so write them without a leading slash (some shells rewrite it). It copies the two hook scripts into `.claude/hooks/` and merges the SubagentStop and PreToolUse hooks into settings. The gates stop the `developer` from finishing while red; for another role pack pass `--gate-agent NAME`. They are not on `Stop`, because the Orchestrator must be able to pause at Gate 4 with red checks. It needs `python` on PATH.
+
+## What it sets, and why
+
+- `"agent": "orchestrator"`: new conversations in this folder start as the Orchestrator. `--agent` on the command line still overrides it.
+- `"env": {"CLAUDE_CODE_FORK_SUBAGENT": "0"}`: on Claude Code 2.1.302 or later, interactive and VS Code sessions start subagents in the background and cannot wait for them. This lets the Orchestrator wait for the Manager, and the Manager for its workers.
+- `"permissions": {"allow": ["Read(~/.claude/agent-os/**)"]}`: lets the skills read the installed templates without a prompt. Nothing else is pre-approved.
+
+If the script reports a NOTE (an `agent` or env value already set differently, or a terminal Claude Code too old for nested agents), tell the user and leave it.

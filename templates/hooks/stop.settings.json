@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SubagentStop": [
+      {
+        "matcher": "developer",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/run-gates.py\" \"npm run lint\" \"npm test\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

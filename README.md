@@ -1,0 +1,78 @@
+# Agentic Project OS toolkit
+
+An Orchestrator agent, four general skills and project templates, installed once and reused on any project. Design: `Agentic Project OS Master Plan v1.md`. This folder is the toolkit, not a project.
+
+**Mode:** nested. The Orchestrator (main session) starts only the Manager, and the Manager starts the workers. Needs Claude Code 2.1.219 or later. The Manager cannot talk to you, so it returns to the Orchestrator at each gate. Because it starts the workers it judges, it may not overrule the Verifier, and the Orchestrator re-runs the gates itself before reporting a pass.
+
+## What is here
+
+| Path | Purpose |
+| --- | --- |
+| `user-level/agents/orchestrator.md` | The main-session agent |
+| `user-level/skills/` | `project-bootstrap` (with `scripts/bootstrap.py`), `discovery-interview`, `manager-builder`, `agent-lint` (with `scripts/lint.py`) |
+| `templates/` | Agent spec, PROJECT / STANDARDS / GLOSSARY / PROGRESS / AGENTS, `hooks/` examples |
+| `scripts/install-user-level.{sh,ps1}` | Installer, dry run by default |
+| `evals/README.md` | Format for the toolkit's own test tasks (no tasks yet) |
+
+## Install
+
+Check your Claude Code first: `claude --version`. It must be 2.1.219 or later (VS Code bundles its own copy). Needs `python` on PATH for `agent-lint`, `project-bootstrap` and the hooks.
+
+```
+# macOS / Linux / Git Bash                      # Windows PowerShell
+sh scripts/install-user-level.sh                .\scripts\install-user-level.ps1
+sh scripts/install-user-level.sh --apply        .\scripts\install-user-level.ps1 -Apply
+```
+
+Without `--apply` it only prints the plan. It installs:
+
+- agent -> `~/.claude/agents/`
+- skills -> `~/.claude/skills/` and `~/.agents/skills/` (Codex reads that one; skip with `--no-codex`). To update after editing the toolkit, re-run with `--force`; replaced files are backed up under `~/.claude/agent-os/backups/`
+- templates -> `~/.claude/agent-os/templates/` (the skills read them from there)
+
+Shell default is symlinks (toolkit edits go live; `--copy` to copy). PowerShell default is copy (`-Symlink` needs Developer Mode). An existing different file is never overwritten without `--force`.
+
+## Start a project (inside Claude Code, no command prompt)
+
+1. Open the project folder in VS Code (empty for a new project, or your existing repo) and start a **new conversation**.
+2. Type: `/project-bootstrap` (or "set this folder up with the project-bootstrap skill"). It shows a plan, you say yes, and it runs `git init` if needed, creates `.ai/`, `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`.
+3. Start another **new conversation** in the same folder. It now starts as the Orchestrator because settings contain `"agent": "orchestrator"`. Describe what you want to build, or say "take over this project".
+
+Claude Code asks you to trust the folder the first time; accept it, or the project's permission rules are ignored. Writes into `.claude/` (the Manager and role files) always prompt once per session: that is a Claude Code safety rule that settings cannot switch off. A new agent file loads when a session starts, so after the Manager is written the Orchestrator may ask you to open a new conversation and will resume from `.ai/PROGRESS.md`.
+
+From then on every prompt in that folder goes to the Orchestrator. Small tasks take the quick path; larger work goes through the gates. Check it is active: ask "which agent are you?" in a new conversation.
+
+Terminal alternative: `claude --agent orchestrator` in the folder (works even before bootstrap). The flag overrides the setting for that session.
+
+What the settings do: `"agent": "orchestrator"` makes new conversations in this folder start as the Orchestrator, and `"env": {"CLAUDE_CODE_FORK_SUBAGENT": "0"}` lets it wait for the Manager, and the Manager for its workers (on Claude Code 2.1.302+ interactive and VS Code sessions otherwise run subagents in the background). Only bootstrapped folders are affected. Setting `"agent"` in `~/.claude/settings.json` would apply it to every folder; the agent's prompt replaces the normal Claude Code prompt, so that is not recommended.
+
+Existing project: bootstrap keeps every file that exists and never edits your code. The Orchestrator then reads the repo, README, config and git history, drafts the files, and asks you only to confirm gaps. It writes only `.ai/`, `.claude/`, `AGENTS.md` and `CLAUDE.md`. Layout changes are proposed, never applied.
+
+Enforcement is opt-in: once the build, lint and test commands and the protected paths are approved, the Orchestrator re-runs `project-bootstrap` with `--gates` and `--protect`, which copies the hook scripts to `.claude/hooks/` and merges the hooks into settings. The gates run when the `developer` agent tries to finish (`SubagentStop`), not when the Orchestrator pauses for you.
+
+## Use it on another machine (for example, at work)
+
+```
+git clone <this repository's URL> agentic-project-os
+cd agentic-project-os
+.\scripts\install-user-level.ps1 -Apply        # or: sh scripts/install-user-level.sh --apply
+```
+
+Then follow "Start a project" above. To update later: `git pull`, then re-run the installer with `-Force` (`--force`). The toolkit holds no project data. Before using it on a work project, check that your employer allows Claude Code on that code: your project's files are sent to the model either way.
+
+## External add-ons (not installed by this toolkit)
+
+| Item | Link | Check before installing |
+| --- | --- | --- |
+| icm-architect (folder layout skill) | https://github.com/RinDig/icm-architect (MIT) | Read `SKILL.md` and any scripts; pin a commit, not `main`. Plan departures: no per-folder markdown, many agents. Test on a throwaway folder first. Our templates already cover the layout, so it is optional. |
+| Codex plugin for Claude Code (`/codex:review`) | https://github.com/openai/codex-plugin-cc (Apache-2.0) | Install steps and exact command names in its README; what it sends to OpenAI; that Codex is installed and logged in; pin a release. Treat its findings as claims to check. Not verified by us. |
+| eval-agents (agent audit checks) | https://github.com/FlorianBruniaux/claude-code-ultimate-guide | Read it before copying any check into `agent-lint`. License CC-BY-SA-4.0 applies to copied text. |
+
+## Verified on this machine (Claude Code 2.1.84 to 2.1.353)
+
+- `claude --agent <name>` runs the main session as that agent.
+- 2.1.84: one subagent layer, no nesting. 2.1.330: three layers, matching the docs' default cap. This design uses two.
+- 2.1.351: the Manager starts workers itself in the foreground, and the gate hook holds a nested `developer` while red.
+- `Agent(manager)` on the Orchestrator also limits what the Manager can start, so it must be plain `Agent`; `agent-lint` rejects the list. "Starts only" is therefore a written rule, not a lock.
+- Subagents have no `AskUserQuestion`. Unknown frontmatter such as `spec-version` is ignored without error.
+- Not verified: `skills:` preload when an agent runs as the main session (docs describe subagents only; the Orchestrator also has the `Skill` tool as fallback); the Codex plugin; the VS Code panel itself (only its bundled CLI was run).
