@@ -114,14 +114,14 @@ def render():
         now = "Now: back with the orchestrator"
     else:
         now = "No agents started yet in this conversation"
-    stats = f'{len(nodes)} agents started · {len(live)} working · {sum(n["state"] == "done" for n in nodes)} done'
+    stats = f'{len(nodes)} agent{"" if len(nodes) == 1 else "s"} started · {len(live)} working · {sum(n["state"] == "done" for n in nodes)} done'
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="2">
 <title>Agent flow</title><style>
 body{{margin:0;background:#f6f3ec;color:#1c1b19;font:15px/1.4 system-ui,sans-serif}}
 main{{padding:32px 40px}} h1{{font:400 32px Georgia,serif;margin:0 0 6px}}
 .now{{font-weight:600;color:#b3430a;margin:0 0 2px}} .meta{{color:#5d5a52;margin:0 0 28px;font-size:13px}}
-.tree,.tree ul{{list-style:none;margin:0;padding:0}} .tree ul{{display:flex;gap:16px;justify-content:center;padding-top:28px;position:relative}}
-.tree li{{display:flex;flex-direction:column;align-items:center;position:relative;padding:0 4px}}
+.tree,.tree ul{{list-style:none;margin:0;padding:0}} .tree ul{{display:flex;justify-content:center;padding-top:28px;position:relative}}
+.tree li{{display:flex;flex-direction:column;align-items:center;position:relative;padding:0 8px}}
 .tree ul::before{{content:"";position:absolute;top:0;left:50%;height:14px;border-left:2px solid #8a8378}}
 .tree ul>li::before{{content:"";position:absolute;top:-14px;height:14px;left:50%;border-left:2px solid #8a8378}}
 .tree ul>li::after{{content:"";position:absolute;top:-14px;left:0;right:0;border-top:2px solid #8a8378}}
